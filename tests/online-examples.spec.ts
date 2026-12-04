@@ -209,3 +209,41 @@ test('Types of waits', async({page}) => {
     // 8. Wait for event
     await page.waitForEvent('dialog');
 });
+
+/**
+ * Waiting for API response during a UI action
+ */
+test('SubmitAndValidate', async ({ page }) => {
+    const responsePromise = page.waitForResponse(
+        response => 
+            response.url().includes('api/orders') &&
+            response.request().method() == 'POST'
+    );
+
+    await page.getByRole('button', {name: 'Submit'}).click();
+
+    const response = await responsePromise;
+    expect(response.status()).toBe(201);
+
+    const body = await response.json();
+    expect(body.orderId).toBeTruthy();
+});
+
+/**
+ * Capture screenshots on failure
+ */
+test.afterEach(async ({ page }, testInfo) => {
+    if(testInfo.status !== testInfo.expectedStatus) {
+        // Capture screenshot on failure
+        const screenshot = await page.screenshot({
+            path: `screenshots/${testInfo.title}.png`,
+            fullPage: true
+        });
+        
+        // Manually attach to the playwright report
+        await testInfo.attach('failure-screenshot', {
+            body: screenshot,
+            contentType: 'image/png'
+        });
+    }
+});
